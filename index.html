@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thi thử Kinh tế chính trị Mác - Lênin - PTIT Style</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .question-btn.active { border: 2px solid #ef4444; background-color: #fee2e2; }
+        .question-btn.answered { background-color: #3b82f6; color: white; }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <div id="app" class="max-w-6xl mx-auto p-4">
+        <!-- Header -->
+        <header class="bg-white shadow-md rounded-lg p-4 mb-6 flex flex-wrap justify-between items-center border-t-4 border-red-600">
+            <div>
+                <h1 class="text-xl font-bold text-red-700">HỌC VIỆN CÔNG NGHỆ BƯU CHÍNH VIỄN THÔNG</h1>
+                <p class="text-gray-600">Môn: Kinh tế chính trị Mác - Lênin | Số câu: 60 | Thời gian: 50 phút</p>
+            </div>
+            <div id="timer-box" class="bg-red-50 p-3 rounded-lg border border-red-200 text-center min-w-[120px]">
+                <p class="text-xs uppercase font-semibold text-red-600">Thời gian còn lại</p>
+                <p id="timer" class="text-2xl font-mono font-bold text-red-700">50:00</p>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            <!-- Main Quiz Area -->
+            <div class="lg:col-span-3">
+                <div id="quiz-container" class="bg-white rounded-lg shadow-md p-6 min-h-[400px] relative">
+                    <div id="question-content">
+                        <!-- Question content will be injected here -->
+                    </div>
+                </div>
+                
+                <div class="flex justify-between mt-4">
+                    <button id="prev-btn" onclick="changeQuestion(-1)" class="px-6 py-2 bg-gray-500 text-white rounded hover:bg-gray-600 disabled:opacity-50">Câu trước</button>
+                    <button id="next-btn" onclick="changeQuestion(1)" class="px-6 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">Câu sau</button>
+                </div>
+            </div>
+
+            <!-- Sidebar Navigation -->
+            <div class="lg:col-span-1">
+                <div class="bg-white rounded-lg shadow-md p-4">
+                    <h2 class="font-bold mb-4 border-b pb-2">Danh sách câu hỏi</h2>
+                    <div id="question-grid" class="grid grid-cols-5 gap-2 mb-6">
+                        <!-- Grid buttons will be injected here -->
+                    </div>
+                    <button id="submit-btn" onclick="confirmSubmit()" class="w-full py-3 bg-red-600 text-white font-bold rounded-lg hover:bg-red-700 transition">NỘP BÀI</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Result Modal -->
+    <div id="result-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl max-w-md w-full p-8 text-center shadow-2xl">
+            <h2 class="text-3xl font-bold text-gray-800 mb-2">Kết quả bài thi</h2>
+            <div id="score-circle" class="w-32 h-32 rounded-full border-8 border-blue-500 flex items-center justify-center mx-auto my-6">
+                <span id="final-score" class="text-3xl font-bold">0.0</span>
+            </div>
+            <p id="stats" class="text-lg text-gray-600 mb-6 font-medium"></p>
+            <button onclick="location.reload()" class="w-full py-3 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700">LÀM LẠI</button>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            { q: "Đối tượng nghiên cứu của Kinh tế chính trị Mác - Lênin là gì?", options: ["Lực lượng sản xuất", "Kiến trúc thượng tầng", "Các quan hệ sản xuất và trao đổi trong phương thức sản xuất mà các quan hệ đó hình thành và phát triển", "Quá trình sản xuất vật chất"], correct: 2 },
+            { q: "Phương pháp quan trọng nhất trong nghiên cứu Kinh tế chính trị Mác - Lênin là:", options: ["Mô hình hóa", "Trừu tượng hóa khoa học", "Phân tích và tổng hợp", "Lịch sử - logic"], correct: 1 },
+            { q: "Sản xuất hàng hóa ra đời khi có đủ hai điều kiện nào?", options: ["Phân công lao động xã hội và Sự tách biệt về mặt kinh tế giữa các chủ thể sản xuất", "Tư hữu về tư liệu sản xuất và Thị trường tự do", "Sản xuất dư thừa và Có tiền tệ", "Có máy móc và Có công nhân làm thuê"], correct: 0 },
+            { q: "Giá trị của hàng hóa được quyết định bởi:", options: ["Sự khan hiếm của hàng hóa", "Công dụng của hàng hóa", "Hao phí lao động xã hội cần thiết để sản xuất hàng hóa", "Hao phí lao động cá biệt của người sản xuất"], correct: 2 },
+            { q: "Hàng hóa có hai thuộc tính là:", options: ["Giá trị và Giá trị trao đổi", "Giá trị sử dụng và Giá trị", "Giá trị sử dụng và Giá trị trao đổi", "Giá trị và Giá cả"], correct: 1 },
+            { q: "Tiền tệ có mấy chức năng theo quan điểm của C.Mác?", options: ["3", "4", "5", "6"], correct: 2 },
+            { q: "Quy luật giá trị yêu cầu việc sản xuất và trao đổi hàng hóa phải dựa trên cơ sở:", options: ["Giá trị sử dụng", "Hao phí lao động xã hội cần thiết", "Hao phí lao động cá biệt", "Cung và cầu"], correct: 1 },
+            { q: "Công thức chung của tư bản là:", options: ["H - T - H'", "T - H - T'", "H - T - H", "T - T'"], correct: 1 },
+            { q: "Hàng hóa sức lao động có thuộc tính đặc biệt nào mà hàng hóa thông thường không có?", options: ["Giá trị không thay đổi", "Giá trị sử dụng có khả năng tạo ra giá trị mới lớn hơn giá trị của bản thân nó", "Không có giá trị", "Chỉ có giá trị sử dụng"], correct: 1 },
+            { q: "Giá trị thặng dư (m) là gì?", options: ["Lợi nhuận của nhà tư bản", "Tiền công của công nhân", "Bộ phận giá trị mới dôi ra ngoài giá trị sức lao động do công nhân làm thuê tạo ra", "Giá trị của máy móc"], correct: 2 },
+            { q: "Tư bản bất biến (c) là bộ phận tư bản dùng để:", options: ["Mua sức lao động", "Mua tư liệu sản xuất (máy móc, nguyên vật liệu...)", "Trả lương cho quản lý", "Quảng cáo sản phẩm"], correct: 1 },
+            { q: "Tư bản khả biến (v) là bộ phận tư bản dùng để:", options: ["Mua nguyên vật liệu", "Mua máy móc thiết bị", "Mua hàng hóa sức lao động", "Xây dựng nhà xưởng"], correct: 2 },
+            { q: "Tỷ suất giá trị thặng dư (m') phản ánh điều gì?", options: ["Quy mô bóc lột", "Trình độ bóc lột của tư bản đối với công nhân làm thuê", "Hiệu quả sử dụng máy móc", "Tốc độ chu chuyển tư bản"], correct: 1 },
+            { q: "Có mấy phương pháp sản xuất giá trị thặng dư chính?", options: ["2 (Tuyệt đối và Tương đối)", "3 (Tuyệt đối, Tương đối, Siêu ngạch)", "1 (Tuyệt đối)", "4 (Tuyệt đối, Tương đối, Siêu ngạch, Cá biệt)"], correct: 0 },
+            { q: "Giá trị thặng dư siêu ngạch là hình thái biến tướng của:", options: ["Giá trị thặng dư tuyệt đối", "Giá trị thặng dư tương đối", "Lợi nhuận độc quyền", "Địa tô"], correct: 1 },
+            { q: "Tích lũy tư bản là gì?", options: ["Sự tiết kiệm tiền của", "Sự chuyển hóa một phần giá trị thặng dư thành tư bản", "Việc mua thêm nhiều máy móc", "Sự tập trung tư bản"], correct: 1 },
+            { q: "Cấu tạo hữu cơ của tư bản ký hiệu là:", options: ["c/m", "c/v", "v/c", "m/v"], correct: 1 },
+            { q: "Chi phí sản xuất tư bản chủ nghĩa (k) được tính bằng công thức:", options: ["c + v + m", "c + v", "v + m", "c + m"], correct: 1 },
+            { q: "Lợi nhuận (p) là hình thái biến tướng của:", options: ["Giá trị thặng dư", "Tư bản khả biến", "Chi phí sản xuất", "Tiền công"], correct: 0 },
+            { q: "Địa tô tư bản chủ nghĩa là phần giá trị thặng dư còn lại sau khi trừ đi:", options: ["Chi phí sản xuất", "Lợi nhuận bình quân", "Tiền công", "Lợi nhuận siêu ngạch"], correct: 1 },
+            { q: "Đặc điểm kinh tế cơ bản của độc quyền trong chủ nghĩa tư bản là:", options: ["Tập trung sản xuất và các tổ chức độc quyền", "Xuất khẩu tư bản", "Sự hình thành tư bản tài chính", "Tất cả các phương án trên"], correct: 3 },
+            { q: "Độc quyền nhà nước trong chủ nghĩa tư bản hình thành nhằm:", options: ["Phục vụ lợi ích nhân dân", "Bảo vệ lợi ích của các tổ chức độc quyền tư nhân và cứu nguy cho chủ nghĩa tư bản", "Phát triển kinh tế xã hội", "Xóa bỏ độc quyền tư nhân"], correct: 1 },
+            { q: "Nền kinh tế thị trường định hướng xã hội chủ nghĩa ở Việt Nam có mấy thành phần kinh tế?", options: ["3", "4", "5", "6"], correct: 1 },
+            { q: "Thành phần kinh tế nào giữ vai trò chủ đạo trong nền kinh tế Việt Nam?", options: ["Kinh tế tập thể", "Kinh tế tư nhân", "Kinh tế nhà nước", "Kinh tế có vốn đầu tư nước ngoài"], correct: 2 },
+            { q: "Mục tiêu hàng đầu của kinh tế thị trường định hướng XHCN ở Việt Nam là:", options: ["Tăng trưởng kinh tế", "Lợi nhuận", "Giải phóng sức sản xuất, nâng cao đời sống nhân dân, dân giàu nước mạnh...", "Hội nhập quốc tế"], correct: 2 },
+            { q: "Trong thời kỳ quá độ, việc thực hiện nhiều hình thức phân phối nhằm:", options: ["Tạo ra sự công bằng tuyệt đối", "Phát huy mọi nguồn lực cho phát triển sản xuất", "Ưu tiên người nghèo", "Xóa bỏ bóc lột"], correct: 1 },
+            { q: "Lợi ích kinh tế là gì?", options: ["Sự thỏa mãn về tinh thần", "Hình thức biểu hiện của lợi ích xã hội", "Sự đáp ứng các nhu cầu vật chất mà con người muốn nhận được khi thực hiện các hoạt động kinh tế", "Số tiền kiếm được"], correct: 2 },
+            { q: "Cách mạng công nghiệp lần thứ nhất bắt đầu từ ngành nào?", options: ["Luyện kim", "Giao thông vận tải", "Dệt", "Nông nghiệp"], correct: 2 },
+            { q: "Đặc trưng của cách mạng công nghiệp lần thứ tư (4.0) là gì?", options: ["Động cơ hơi nước", "Điện năng", "Công nghệ số, trí tuệ nhân tạo, vạn vật kết nối", "Sản xuất dây chuyền"], correct: 2 },
+            { q: "Nội dung cơ bản của công nghiệp hóa, hiện đại hóa ở Việt Nam là:", options: ["Chuyển dịch cơ cấu kinh tế theo hướng hiện đại", "Phát triển khoa học công nghệ", "Củng cố quan hệ sản xuất", "Tất cả các phương án trên"], correct: 3 },
+            { q: "Hội nhập kinh tế quốc tế là:", options: ["Mở cửa biên giới tự do", "Quá trình quốc gia thực hiện gắn kết nền kinh tế của mình với nền kinh tế thế giới", "Vay vốn nước ngoài", "Cho người nước ngoài vào đầu tư"], correct: 1 },
+            { q: "Tư bản giả là tư bản tồn tại dưới hình thức:", options: ["Máy móc trong kho", "Tiền mặt", "Chứng khoán (cổ phiếu, trái phiếu...)", "Bất động sản"], correct: 2 },
+            { q: "Chu kỳ kinh khủng hoảng kinh tế trong CNTB gồm mấy giai đoạn?", options: ["2", "3", "4 (Khủng hoảng, Tiêu điều, Phục hồi, Hưng thịnh)", "5"], correct: 2 },
+            { q: "Nguyên nhân sâu xa của khủng hoảng kinh tế trong CNTB là:", options: ["Thiếu hàng hóa", "Mâu thuẫn giữa tính chất xã hội hóa của sản xuất với chế độ chiếm hữu tư nhân TBCN", "Do thiên tai", "Do sự quản lý kém của nhà nước"], correct: 1 },
+            { q: "Lợi nhuận bình quân hình thành do:", options: ["Cạnh tranh trong nội bộ ngành", "Cạnh tranh giữa các ngành", "Sự can thiệp của nhà nước", "Độc quyền"], correct: 1 },
+            { q: "Giá cả sản xuất bằng:", options: ["k + m", "k + p", "k + p_bar (Lợi nhuận bình quân)", "c + v"], correct: 2 },
+            { q: "Tư bản thương nghiệp là một bộ phận của:", options: ["Tư bản công nghiệp", "Tư bản cho vay", "Tư bản nông nghiệp", "Độc quyền"], correct: 0 },
+            { q: "Lợi tức (z) là một phần của:", options: ["Tiền công", "Chi phí sản xuất", "Giá trị thặng dư", "Tư bản bất biến"], correct: 2 },
+            { q: "Sự ra đời của các tổ chức độc quyền là do:", options: ["Sự chỉ đạo của chính phủ", "Sự tập trung sản xuất đến một trình độ nhất định", "Sự thỏa thuận ngẫu nhiên", "Sự biến mất của cạnh tranh"], correct: 1 },
+            { q: "Xuất khẩu tư bản là đặc điểm của:", options: ["Chủ nghĩa tư bản tự do cạnh tranh", "Chủ nghĩa tư bản độc quyền", "Chủ nghĩa phong kiến", "Kinh tế hàng hóa giản đơn"], correct: 1 },
+            { q: "Sự phân chia thế giới về kinh tế giữa các liên minh độc quyền nhằm:", options: ["Giúp đỡ các nước nghèo", "Kiểm soát thị trường và nguồn nguyên liệu toàn cầu", "Xây dựng hòa bình", "Thúc đẩy tự do thương mại"], correct: 1 },
+            { q: "Thế nào là quan hệ sản xuất phù hợp với trình độ phát triển của lực lượng sản xuất?", options: ["Quy định mọi người phải có thu nhập bằng nhau", "Tạo địa bàn cho lực lượng sản xuất phát triển", "Xóa bỏ hoàn toàn tư hữu", "Tập trung mọi quyền lực vào nhà nước"], correct: 1 },
+            { q: "Kinh tế tri thức là nền kinh tế dựa trực tiếp vào việc sản xuất, phân phối và sử dụng:", options: ["Máy móc hiện đại", "Tài nguyên thiên nhiên", "Tri thức và thông tin", "Sức lao động cơ bắp"], correct: 2 },
+            { q: "Đâu là nhân tố quan trọng nhất để tăng năng suất lao động?", options: ["Tăng cường độ lao động", "Kỹ thuật và công nghệ", "Tăng số lượng công nhân", "Kéo dài thời gian lao động"], correct: 1 },
+            { q: "Sự tách biệt về mặt kinh tế giữa các chủ thể sản xuất hàng hóa do:", options: ["Phân công lao động", "Quan hệ sở hữu khác nhau về tư liệu sản xuất", "Thị trường quyết định", "Luật pháp quy định"], correct: 1 },
+            { q: "Lao động cụ thể tạo ra:", options: ["Giá trị của hàng hóa", "Giá trị sử dụng của hàng hóa", "Giá trị trao đổi", "Tiền tệ"], correct: 1 },
+            { q: "Lao động trừu tượng tạo ra:", options: ["Hình dáng sản phẩm", "Tính hữu ích", "Giá trị của hàng hóa", "Sự khác biệt giữa các loại hàng"], correct: 2 },
+            { q: "Lượng giá trị của một đơn vị hàng hóa thay đổi như thế nào khi năng suất lao động tăng?", options: ["Tăng lên", "Giảm xuống", "Không đổi", "Lúc tăng lúc giảm"], correct: 1 },
+            { q: "Khi cường độ lao động tăng lên thì lượng giá trị của một đơn vị hàng hóa:", options: ["Tăng lên", "Giảm xuống", "Không đổi", "Tăng gấp đôi"], correct: 2 },
+            { q: "Vật ngang giá chung xuất hiện ở hình thái nào của giá trị?", options: ["Hình thái giản đơn", "Hình thái mở rộng", "Hình thái chung của giá trị", "Hình thái tiền tệ"], correct: 2 },
+            { q: "Tác động tiêu cực của quy luật giá trị là:", options: ["Kích thích lực lượng sản xuất phát triển", "Điều tiết sản xuất và lưu thông", "Phân hóa giàu nghèo giữa những người sản xuất", "Cải tiến kỹ thuật"], correct: 2 },
+            { q: "Tư bản là:", options: ["Tiền bạc", "Máy móc", "Giá trị mang lại giá trị thặng dư bằng cách bóc lột công nhân làm thuê", "Tài sản của nhà nước"], correct: 2 },
+            { q: "Thời gian lao động của công nhân gồm:", options: ["Thời gian nghỉ ngơi và làm việc", "Thời gian lao động tất yếu và thời gian lao động thặng dư", "Thời gian sản xuất và lưu thông", "Thời gian chuẩn bị và kết thúc"], correct: 1 },
+            { q: "Phương pháp sản xuất giá trị thặng dư tuyệt đối là kéo dài:", options: ["Tuổi thọ máy móc", "Thời gian lao động tất yếu", "Ngày lao động còn thời gian lao động tất yếu không đổi", "Thời gian nghỉ ngơi"], correct: 2 },
+            { q: "Tư bản cho vay có đặc điểm:", options: ["Quyền sử dụng tách rời quyền sở hữu", "Là loại tư bản 'hàng hóa' đặc biệt", "Có công thức T - T'", "Tất cả các phương án trên"], correct: 3 },
+            { q: "Địa tô chênh lệch I thu được trên:", options: ["Ruộng đất tốt và trung bình, hoặc có vị trí thuận lợi", "Ruộng đất xấu nhất", "Ruộng đất được đầu tư thêm thâm canh", "Mọi loại ruộng đất"], correct: 0 },
+            { q: "Hình thức tổ chức độc quyền nào cao nhất?", options: ["Cartel", "Syndicate", "Trust", "Consortium / Conglomerate"], correct: 3 },
+            { q: "Trong nền kinh tế thị trường định hướng XHCN, nhà nước thực hiện chức năng gì?", options: ["Quản lý và điều tiết nền kinh tế", "Trực tiếp sản xuất mọi hàng hóa", "Để thị trường tự vận hành hoàn toàn", "Chỉ làm từ thiện"], correct: 0 },
+            { q: "Ngoại thương (Xuất nhập khẩu) có vai trò gì?", options: ["Tiêu thụ sản phẩm dư thừa", "Khai thác lợi thế so sánh và nguồn lực bên ngoài", "Gây nợ nần cho quốc gia", "Xóa bỏ sản xuất trong nước"], correct: 1 },
+            { q: "Hệ thống các quy luật kinh tế của kinh tế thị trường gồm:", options: ["Quy luật giá trị, cung cầu, cạnh tranh, lưu thông tiền tệ", "Chỉ có quy luật giá trị", "Quy luật sản xuất thặng dư", "Chỉ có quy luật cung cầu"], correct: 0 }
+        ];
+
+        let currentIdx = 0;
+        let userAnswers = new Array(questions.length).fill(null);
+        let timeLeft = 50 * 60;
+        let timerInterval;
+
+        function init() {
+            renderQuestion();
+            renderGrid();
+            startTimer();
+        }
+
+        function renderQuestion() {
+            const q = questions[currentIdx];
+            const container = document.getElementById('question-content');
+            
+            container.innerHTML = `
+                <div class="mb-4">
+                    <span class="inline-block bg-red-600 text-white px-2 py-1 rounded text-sm mb-2 font-bold">Câu ${currentIdx + 1}</span>
+                    <h3 class="text-lg font-semibold text-gray-800">${q.q}</h3>
+                </div>
+                <div class="space-y-3">
+                    ${q.options.map((opt, i) => `
+                        <label class="flex items-start p-3 border rounded-lg cursor-pointer transition hover:bg-gray-50 ${userAnswers[currentIdx] === i ? 'bg-blue-50 border-blue-400' : 'border-gray-200'}">
+                            <input type="radio" name="option" class="mt-1 mr-3 h-4 w-4 text-blue-600" onchange="selectOption(${i})" ${userAnswers[currentIdx] === i ? 'checked' : ''}>
+                            <span class="text-gray-700">${['A', 'B', 'C', 'D'][i]}. ${opt}</span>
+                        </label>
+                    `).join('')}
+                </div>
+            `;
+            
+            document.getElementById('prev-btn').disabled = currentIdx === 0;
+            document.getElementById('next-btn').innerText = currentIdx === questions.length - 1 ? 'Xem lại' : 'Câu sau';
+            
+            updateGridStyles();
+        }
+
+        function renderGrid() {
+            const grid = document.getElementById('question-grid');
+            grid.innerHTML = questions.map((_, i) => `
+                <button onclick="jumpTo(${i})" id="grid-q-${i}" class="question-btn w-full py-1 text-xs font-medium rounded border border-gray-300 hover:border-gray-500 transition">
+                    ${i + 1}
+                </button>
+            `).join('');
+        }
+
+        function updateGridStyles() {
+            questions.forEach((_, i) => {
+                const btn = document.getElementById(`grid-q-${i}`);
+                btn.className = 'question-btn w-full py-1 text-xs font-medium rounded border transition';
+                if (i === currentIdx) btn.classList.add('active');
+                if (userAnswers[i] !== null) btn.classList.add('answered');
+            });
+        }
+
+        function selectOption(idx) {
+            userAnswers[currentIdx] = idx;
+            updateGridStyles();
+            // Highlight selected in current view
+            renderQuestion();
+        }
+
+        function changeQuestion(step) {
+            currentIdx += step;
+            if (currentIdx < 0) currentIdx = 0;
+            if (currentIdx >= questions.length) currentIdx = questions.length - 1;
+            renderQuestion();
+        }
+
+        function jumpTo(idx) {
+            currentIdx = idx;
+            renderQuestion();
+        }
+
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                const mins = Math.floor(timeLeft / 60);
+                const secs = timeLeft % 60;
+                document.getElementById('timer').innerText = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+                
+                if (timeLeft <= 300) {
+                    document.getElementById('timer-box').classList.add('bg-red-200');
+                }
+                
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    alert("Hết thời gian làm bài!");
+                    submitQuiz();
+                }
+            }, 1000);
+        }
+
+        function confirmSubmit() {
+            const unanswered = userAnswers.filter(a => a === null).length;
+            const msg = unanswered > 0 
+                ? `Bạn còn ${unanswered} câu chưa trả lời. Bạn chắc chắn muốn nộp bài?`
+                : "Bạn chắc chắn muốn nộp bài thi?";
+            
+            if (confirm(msg)) {
+                submitQuiz();
+            }
+        }
+
+        function submitQuiz() {
+            clearInterval(timerInterval);
+            let correctCount = 0;
+            questions.forEach((q, i) => {
+                if (userAnswers[i] === q.correct) correctCount++;
+            });
+
+            const score = (correctCount * 10 / questions.length).toFixed(1);
+            document.getElementById('final-score').innerText = score;
+            document.getElementById('stats').innerText = `Đúng ${correctCount}/${questions.length} câu.`;
+            
+            const circle = document.getElementById('score-circle');
+            if (score >= 8) circle.className = "w-32 h-32 rounded-full border-8 border-green-500 flex items-center justify-center mx-auto my-6 text-green-600";
+            else if (score >= 5) circle.className = "w-32 h-32 rounded-full border-8 border-yellow-500 flex items-center justify-center mx-auto my-6 text-yellow-600";
+            else circle.className = "w-32 h-32 rounded-full border-8 border-red-500 flex items-center justify-center mx-auto my-6 text-red-600";
+
+            document.getElementById('result-modal').classList.remove('hidden');
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
+```eof
+
+Mình đã thiết kế đề thi này với các đặc điểm:
+*   **Nội dung toàn diện:** Gồm 60 câu hỏi bao phủ từ chương Đối tượng/Phương pháp cho đến các chương về Giá trị thặng dư, Độc quyền và Kinh tế thị trường Việt Nam.
+*   **Giao diện trực quan:** Có bảng danh sách câu hỏi bên tay phải để bạn dễ dàng theo dõi câu nào đã làm, câu nào chưa (giống như giao diện thi thật trên máy tính).
+*   **Đúng cấu trúc thời gian:** Đồng hồ đếm ngược 50 phút sẽ giúp bạn làm quen với áp lực thời gian của kỳ thi kết thúc học phần.
+*   **Kết quả tức thì:** Sau khi nộp bài, hệ thống sẽ tính điểm trên thang điểm 10 và cho biết số câu trả lời đúng.
+
+Chúc bạn ôn tập thật tốt và đạt điểm A môn Kinh tế chính trị nhé!
